@@ -1,0 +1,13 @@
+{
+  "name": "number-merge-master",
+  "version": "1.0.0",
+  "description": "Number Merge Master by THE LAST SOVEREIGN STUDIO",
+  "scripts": {
+    "build": "echo 'Static web build ready'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.0",
+    "@capacitor/cli": "^6.1.0",
+    "@capacitor/core": "^6.1.0"
+  }
+}

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Number Merge Master</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- MAIN MENU SCREEN -->
+    <section id="menu-screen" class="screen menu-screen">
+      <div class="menu-hero">
+        <div class="studio-tag">THE LAST SOVEREIGN STUDIO</div>
+        <h1 class="menu-title">NUMBER<br/>MERGE MASTER</h1>
+        <p class="menu-subtitle">Place tiles. Trigger chain merges. Master the 5×5 grid.</p>
+      </div>
+
+      <div class="menu-best-card">
+        <span class="label">ALL-TIME BEST</span>
+        <span id="menu-best-val" class="value">0</span>
+      </div>
+
+      <div class="menu-actions">
+        <button id="btn-resume" class="btn btn-primary hidden">RESUME GAME</button>
+        <button id="btn-play" class="btn btn-primary">PLAY GAME</button>
+      </div>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="game-screen" class="screen game-screen hidden">
+      <header class="top-bar">
+        <div class="nav-row">
+          <button id="btn-menu" class="icon-btn" aria-label="Main Menu">MENU</button>
+          <div class="studio-tag">NUMBER MERGE MASTER</div>
+          <button id="btn-restart" class="icon-btn" aria-label="Restart Game">RESTART</button>
+        </div>
+
+        <div class="score-row">
+          <div class="score-card">
+            <span class="label">SCORE</span>
+            <span id="score-val" class="value">0</span>
+          </div>
+          <div class="score-card">
+            <span class="label">BEST</span>
+            <span id="best-val" class="value">0</span>
+          </div>
+        </div>
+        <div id="combo-banner" class="combo-banner hidden">2x COMBO!</div>
+      </header>
+
+      <main class="board-wrapper">
+        <div id="game-board" class="game-board" aria-label="5 by 5 game grid"></div>
+      </main>
+
+      <footer class="bottom-deck">
+        <div class="tile-preview-group">
+          <div class="preview-box current">
+            <span class="preview-label">PLACE</span>
+            <div id="current-tile" class="tile tile-2">2</div>
+          </div>
+          <div class="preview-box next">
+            <span class="preview-label">NEXT</span>
+            <div id="next-tile" class="tile tile-4 small">4</div>
+          </div>
+        </div>
+      </footer>
+    </section>
+
+    <!-- GAME OVER OVERLAY -->
+    <div id="gameover-modal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="studio-tag">NO MOVES LEFT</div>
+        <h2 class="modal-title">GAME OVER</h2>
+        <div class="modal-scores">
+          <div class="score-card">
+            <span class="label">FINAL SCORE</span>
+            <span id="final-score-val" class="value">0</span>
+          </div>
+          <div class="score-card">
+            <span class="label">BEST SCORE</span>
+            <span id="final-best-val" class="value">0</span>
+          </div>
+        </div>
+        <button id="btn-play-again" class="btn btn-primary">PLAY AGAIN</button>
+        <button id="btn-gameover-menu" class="btn btn-secondary">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

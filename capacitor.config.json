@@ -1,0 +1,6 @@
+{
+  "appId": "com.thelastsovereign.numbermergemaster",
+  "appName": "Number Merge Master",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}

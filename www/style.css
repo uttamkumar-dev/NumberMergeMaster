@@ -1,0 +1,400 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+  --bg-dark: #0b0f19;
+  --surface: #151c2c;
+  --cell-empty: #1e293b;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent: #38bdf8;
+}
+
+body {
+  background: radial-gradient(circle at top, #172033 0%, var(--bg-dark) 75%);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  height: 100dvh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+#app {
+  width: 100%;
+  max-width: 420px;
+  height: 100%;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* Header & Scores */
+.top-bar {
+  text-align: center;
+}
+
+.studio-tag {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--accent);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.game-title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  margin-bottom: 14px;
+}
+
+.score-row {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.score-card {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.score-card .label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+}
+
+.score-card .value {
+  font-size: 22px;
+  font-weight: 800;
+  margin-top: 2px;
+}
+
+/* 5x5 Game Board */
+.board-wrapper {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--surface);
+  padding: 10px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.game-board {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.cell {
+  background: var(--cell-empty);
+  border-radius: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.cell:active {
+  background: #283548;
+}
+
+/* Number Tiles & Gradients */
+.tile {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 22px;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+}
+
+.tile-2    { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+.tile-4    { background: linear-gradient(135deg, #10b981, #047857); }
+.tile-8    { background: linear-gradient(135deg, #f59e0b, #b45309); }
+.tile-16   { background: linear-gradient(135deg, #f97316, #c2410c); }
+.tile-32   { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+.tile-64   { background: linear-gradient(135deg, #ec4899, #be185d); }
+.tile-128  { background: linear-gradient(135deg, #a855f7, #7e22ce); }
+.tile-256  { background: linear-gradient(135deg, #6366f1, #4338ca); }
+.tile-512  { background: linear-gradient(135deg, #14b8a6, #0f766e); }
+.tile-1024 { background: linear-gradient(135deg, #eab308, #a16207); font-size: 18px; }
+.tile-2048 { background: linear-gradient(135deg, #f43f5e, #881337); font-size: 18px; }
+
+/* Bottom Preview Deck */
+.bottom-deck {
+  display: flex;
+  justify-content: center;
+  padding-bottom: 8px;
+}
+
+.tile-preview-group {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  background: var(--surface);
+  padding: 12px 24px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.preview-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.preview-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+}
+
+.preview-box.current .tile {
+  width: 58px;
+  height: 58px;
+  font-size: 24px;
+}
+
+.preview-box.next .tile.small {
+  width: 44px;
+  height: 44px;
+  font-size: 18px;
+  opacity: 0.9;
+}
+
+/* Phase 2: Tile Placement Animation */
+@keyframes tilePop {
+  0% { transform: scale(0.4); opacity: 0; }
+  70% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.tile-pop {
+  animation: tilePop 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Phase 3: Merge Animation */
+@keyframes tileMerge {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.22); filter: brightness(1.3); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+.tile-merge {
+  animation: tileMerge 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Phase 4: Combo Banner */
+.top-bar {
+  position: relative;
+}
+
+.combo-banner {
+  position: absolute;
+  left: 50%;
+  bottom: -24px;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.45);
+  z-index: 10;
+  animation: tilePop 0.25s ease forwards;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Phase 5: Screens, Buttons & Game Over Modal */
+.screen {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.menu-screen {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 28px;
+  padding: 20px 8px;
+}
+
+.menu-title {
+  font-size: 32px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 1px;
+  margin-top: 8px;
+  background: linear-gradient(135deg, #ffffff 30%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.menu-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 10px;
+  line-height: 1.4;
+}
+
+.menu-best-card {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.menu-best-card .label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 1.5px;
+}
+
+.menu-best-card .value {
+  font-size: 36px;
+  font-weight: 900;
+  margin-top: 4px;
+}
+
+.menu-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.btn {
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+}
+
+.btn-secondary {
+  background: var(--cell-empty);
+  color: var(--text-main);
+  margin-top: 10px;
+}
+
+.nav-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.nav-row .studio-tag {
+  margin-bottom: 0;
+  font-size: 11px;
+}
+
+.icon-btn {
+  background: var(--surface);
+  color: var(--text-muted);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+}
+
+.icon-btn:active {
+  background: var(--cell-empty);
+  color: #ffffff;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 10, 18, 0.85);
+  backdrop-filter: blur(6px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  z-index: 50;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--surface);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  padding: 26px 20px;
+  text-align: center;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.65);
+  animation: tilePop 0.25s ease forwards;
+}
+
+.modal-title {
+  font-size: 28px;
+  font-weight: 900;
+  margin: 6px 0 18px;
+}
+
+.modal-scores {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
