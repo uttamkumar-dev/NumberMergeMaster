@@ -95,7 +95,7 @@ function drawLine() {
     const er = el.getBoundingClientRect();
     return `${er.left - rect.left + er.width / 2},${er.top - rect.top + er.height / 2}`;
   }).join(' ');
-  const poly = document.createElementNS('http://www.w3.org/2000/svg'', 'polyline');
+  const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
   poly.setAttribute('points', pts);
   poly.setAttribute('fill', 'none');
   poly.setAttribute('stroke', tileColor(grid[chain[chain.length - 1].r][chain[chain.length - 1].c]));
