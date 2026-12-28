@@ -104,7 +104,7 @@ function drawLine() {
     return `${er.left - rect.left + er.width / 2},${er.top - rect.top + er.height / 2}`;
   }).filter(Boolean).join(' ');
 
-  const poly = document.createElementNS('http://w3.org', 'polyline');
+  const poly = document.createElementNS('http://www.'+'w3.org/2000/svg', 'polyline');
   poly.setAttribute('points', pts);
   poly.setAttribute('fill', 'none');
   poly.setAttribute('stroke', '#ffffff');
