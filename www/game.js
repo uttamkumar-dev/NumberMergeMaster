@@ -1,3 +1,26 @@
+
+function formatTileNum(num) {
+  if (num < 10000) return String(num);
+  const units = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp"];
+  const tier = Math.floor(Math.log10(num) / 3);
+  if (tier >= units.length) return num.toExponential(1);
+  const scale = Math.pow(10, tier * 3);
+  const scaled = num / scale;
+  return (scaled >= 100 ? Math.round(scaled) : parseFloat(scaled.toFixed(1))) + units[tier];
+}
+
+function getMaxBoardTile() {
+  let maxVal = 4;
+  if (typeof grid !== "undefined" && Array.isArray(grid)) {
+    for (let r = 0; r < grid.length; r++) {
+      for (let c = 0; c < grid[r].length; c++) {
+        if (grid[r][c] > maxVal) maxVal = grid[r][c];
+      }
+    }
+  }
+  return maxVal;
+}
+
 const GRID_SIZE = 5;
 const SPAWN_POOL = new Array(2, 2, 2, 4, 4, 8, 16);
 const SAVE_KEY = 'nmm_save_v1';
@@ -41,12 +64,19 @@ function setCellVal(r, c, val) {
 }
 
 function getRandomTile() {
-  const index = Math.floor(Math.random() * SPAWN_POOL.length);
-  return SPAWN_POOL.slice(index, index + 1).pop();
+  const maxTile = getMaxBoardTile();
+  const maxExp = Math.max(3, Math.floor(Math.log2(maxTile)));
+  const minExp = Math.max(1, maxExp - 5);
+  const highExp = Math.max(2, maxExp - 2);
+  const exp = Math.floor(Math.random() * (highExp - minExp + 1)) + minExp;
+  return Math.pow(2, exp);
 }
 
-function getTileColorClass(value) {
-  return value <= 2048 ? 'tile-' + value : 'tile-2048';
+function getTileColorClass(val) {
+  if (val <= 2048) return "tile-" + val;
+  const palette =;
+  const exp = Math.floor(Math.log2(val));
+  return "tile-" + palette[exp % palette.length];
 }
 
 function updateScoreUI() {
@@ -114,10 +144,10 @@ function loadGameState() {
 }
 
 function updatePreviewDeck() {
-  currentTileEl.textContent = currentTileValue;
+  currentTileEl.textContent = formatTileNum(currentTileValue);
   currentTileEl.className = 'tile ' + getTileColorClass(currentTileValue) + ' tile-pop';
 
-  nextTileEl.textContent = nextTileValue;
+  nextTileEl.textContent = formatTileNum(nextTileValue);
   nextTileEl.className = 'tile ' + getTileColorClass(nextTileValue) + ' small';
 }
 
@@ -137,7 +167,7 @@ function renderBoard(animRow, animCol, animType) {
           animClass = ' ' + animType;
         }
         tile.className = 'tile ' + getTileColorClass(val) + animClass;
-        tile.textContent = val;
+        tile.textContent = formatTileNum(val);
         cell.appendChild(tile);
       } else {
         cell.onclick = function() {
