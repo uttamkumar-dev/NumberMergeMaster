@@ -1,356 +1,215 @@
+const ROWS = 7, COLS = 5;
+const COLORS = ['#22c55e','#3b82f6','#ec4899','#f97316','#eab308','#a855f7','#ef4444','#06b6d4','#10b981','#6366f1','#f43f5e','#14b8a6'];
+let grid = [], chain = [], dragging = false, score = 0, best = Number(localStorage.getItem('nmm_best') || 0);
+let hammers = 2, swaps = 2, mode = 'play', swapFirst = null;
 
-function formatTileNum(num) {
-  if (num < 10000) return String(num);
-  const units = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp"];
-  const tier = Math.floor(Math.log10(num) / 3);
-  if (tier >= units.length) return num.toExponential(1);
-  const scale = Math.pow(10, tier * 3);
-  const scaled = num / scale;
-  return (scaled >= 100 ? Math.round(scaled) : parseFloat(scaled.toFixed(1))) + units[tier];
+const boardEl = document.getElementById('board');
+const svgEl = document.getElementById('lineSvg');
+const scoreEl = document.getElementById('scoreVal');
+const bestEl = document.getElementById('bestVal');
+const previewEl = document.getElementById('previewPill');
+
+function fmt(n) {
+  if (n < 10000) return String(n);
+  const u = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp'];
+  const t = Math.floor(Math.log10(n) / 3);
+  if (t >= u.length) return n.toExponential(1);
+  const s = n / Math.pow(10, t * 3);
+  return (s >= 100 ? Math.round(s) : parseFloat(s.toFixed(1))) + u[t];
 }
 
-function getMaxBoardTile() {
-  let maxVal = 4;
-  if (typeof grid !== "undefined" && Array.isArray(grid)) {
-    for (let r = 0; r < grid.length; r++) {
-      for (let c = 0; c < grid[r].length; c++) {
-        if (grid[r][c] > maxVal) maxVal = grid[r][c];
-      }
-    }
-  }
-  return maxVal;
+function tileColor(v) {
+  const exp = Math.max(1, Math.round(Math.log2(v)));
+  return COLORS[(exp - 1) % COLORS.length];
 }
 
-const GRID_SIZE = 5;
-const SPAWN_POOL = new Array(2, 2, 2, 4, 4, 8, 16);
-const SAVE_KEY = 'nmm_save_v1';
-const BEST_KEY = 'nmm_best_v1';
-
-let grid = new Array();
-let currentTileValue = 2;
-let nextTileValue = 4;
-let score = 0;
-let bestScore = 0;
-let comboCount = 0;
-let isBusy = false;
-
-const menuScreenEl = document.getElementById('menu-screen');
-const gameScreenEl = document.getElementById('game-screen');
-const gameoverModalEl = document.getElementById('gameover-modal');
-
-const menuBestValEl = document.getElementById('menu-best-val');
-const btnResume = document.getElementById('btn-resume');
-const btnPlay = document.getElementById('btn-play');
-const btnMenu = document.getElementById('btn-menu');
-const btnRestart = document.getElementById('btn-restart');
-const btnPlayAgain = document.getElementById('btn-play-again');
-const btnGameoverMenu = document.getElementById('btn-gameover-menu');
-
-const boardEl = document.getElementById('game-board');
-const currentTileEl = document.getElementById('current-tile');
-const nextTileEl = document.getElementById('next-tile');
-const scoreValEl = document.getElementById('score-val');
-const bestValEl = document.getElementById('best-val');
-const comboBannerEl = document.getElementById('combo-banner');
-const finalScoreValEl = document.getElementById('final-score-val');
-const finalBestValEl = document.getElementById('final-best-val');
-
-function getCellVal(r, c) {
-  return grid.slice(r, r + 1).pop().slice(c, c + 1).pop();
+function getMaxTile() {
+  let m = 8;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r] && grid[r][c] > m) m = grid[r][c];
+  return m;
 }
 
-function setCellVal(r, c, val) {
-  grid.slice(r, r + 1).pop().splice(c, 1, val);
+function spawnVal() {
+  const maxE = Math.max(4, Math.round(Math.log2(getMaxTile())));
+  const minE = Math.max(1, maxE - 5);
+  const topE = Math.max(3, maxE - 2);
+  return Math.pow(2, Math.floor(Math.random() * (topE - minE + 1)) + minE);
 }
 
-function getRandomTile() {
-  const maxTile = getMaxBoardTile();
-  const maxExp = Math.max(3, Math.floor(Math.log2(maxTile)));
-  const minExp = Math.max(1, maxExp - 5);
-  const highExp = Math.max(2, maxExp - 2);
-  const exp = Math.floor(Math.random() * (highExp - minExp + 1)) + minExp;
-  return Math.pow(2, exp);
+function calcResult(vals) {
+  let sum = vals.reduce((a, b) => a + b, 0);
+  let p = Math.pow(2, Math.floor(Math.log2(sum)));
+  const last = vals[vals.length - 1];
+  return p <= last ? last * 2 : p;
 }
 
-function getTileColorClass(val) {
-  if (val <= 2048) return "tile-" + val;
-  const palette = new Array(16, 32, 64, 128, 256, 512, 1024, 2048);
-  const exp = Math.floor(Math.log2(val));
-  return "tile-" + palette[exp % palette.length];
+function initGame() {
+  grid = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, () => Math.pow(2, Math.floor(Math.random() * 4) + 1)));
+  score = 0; hammers = 2; swaps = 2; chain = []; mode = 'play'; swapFirst = null;
+  document.getElementById('gameOverModal').classList.add('hidden');
+  updateUI(); render();
 }
 
-function updateScoreUI() {
-  scoreValEl.textContent = score;
-  if (score > bestScore) {
-    bestScore = score;
-    localStorage.setItem(BEST_KEY, String(bestScore));
-  }
-  bestValEl.textContent = bestScore;
-  menuBestValEl.textContent = bestScore;
-}
-
-function showCombo(combo) {
-  if (combo >= 2) {
-    comboBannerEl.textContent = combo + 'x COMBO!';
-    comboBannerEl.classList.remove('hidden');
+function updateUI() {
+  scoreEl.textContent = fmt(score);
+  if (score > best) { best = score; localStorage.setItem('nmm_best', best); }
+  bestEl.textContent = fmt(best);
+  document.getElementById('hammerCount').textContent = hammers;
+  document.getElementById('swapCount').textContent = swaps;
+  document.getElementById('hammerBtn').classList.toggle('active', mode === 'hammer');
+  document.getElementById('swapBtn').classList.toggle('active', mode === 'swap');
+  if (chain.length >= 2) {
+    const res = calcResult(chain.map(p => grid[p.r][p.c]));
+    previewEl.textContent = fmt(res);
+    previewEl.style.background = tileColor(res);
   } else {
-    comboBannerEl.classList.add('hidden');
+    previewEl.textContent = '2248';
+    previewEl.style.background = 'linear-gradient(135deg, #2563eb, #7c3aed)';
   }
 }
 
-function saveGameState() {
-  const state = {
-    grid: grid,
-    currentTileValue: currentTileValue,
-    nextTileValue: nextTileValue,
-    score: score
-  };
-  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-}
-
-function hasSavedGame() {
-  const rawSave = localStorage.getItem(SAVE_KEY);
-  if (!rawSave) return false;
-  try {
-    const parsed = JSON.parse(rawSave);
-    return Boolean(parsed && parsed.grid && parsed.grid.length === GRID_SIZE);
-  } catch (e) {
-    return false;
-  }
-}
-
-function loadGameState() {
-  const savedBest = localStorage.getItem(BEST_KEY);
-  if (savedBest) {
-    bestScore = parseInt(savedBest, 10) || 0;
-  }
-
-  const rawSave = localStorage.getItem(SAVE_KEY);
-  if (rawSave) {
-    try {
-      const parsed = JSON.parse(rawSave);
-      if (parsed && parsed.grid && parsed.grid.length === GRID_SIZE) {
-        grid = parsed.grid;
-        currentTileValue = parsed.currentTileValue || getRandomTile();
-        nextTileValue = parsed.nextTileValue || getRandomTile();
-        score = parsed.score || 0;
-        return true;
-      }
-    } catch (e) {
-      localStorage.removeItem(SAVE_KEY);
-    }
-  }
-  return false;
-}
-
-function updatePreviewDeck() {
-  currentTileEl.textContent = formatTileNum(currentTileValue);
-  currentTileEl.className = 'tile ' + getTileColorClass(currentTileValue) + ' tile-pop';
-
-  nextTileEl.textContent = formatTileNum(nextTileValue);
-  nextTileEl.className = 'tile ' + getTileColorClass(nextTileValue) + ' small';
-}
-
-function renderBoard(animRow, animCol, animType) {
+function render() {
   boardEl.innerHTML = '';
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const v = grid[r][c];
+      const div = document.createElement('div');
+      div.className = 'tile';
+      if (chain.some(p => p.r === r && p.c === c)) div.classList.add('selected');
+      if (swapFirst && swapFirst.r === r && swapFirst.c === c) div.classList.add('swap-pick');
+      div.style.background = tileColor(v);
+      div.textContent = fmt(v);
+      div.dataset.r = r; div.dataset.c = c;
+      boardEl.appendChild(div);
+    }
+  }
+  drawLine();
+}
 
-  for (let row = 0; row < GRID_SIZE; row++) {
-    for (let col = 0; col < GRID_SIZE; col++) {
-      const cell = document.createElement('div');
-      cell.className = 'cell';
+function drawLine() {
+  svgEl.innerHTML = '';
+  if (chain.length < 2) return;
+  const rect = boardEl.getBoundingClientRect();
+  const pts = chain.map(p => {
+    const el = boardEl.children[p.r * COLS + p.c];
+    const er = el.getBoundingClientRect();
+    return `${er.left - rect.left + er.width / 2},${er.top - rect.top + er.height / 2}`;
+  }).join(' ');
+  const poly = document.createElementNS('http://w3.org', 'polyline');
+  poly.setAttribute('points', pts);
+  poly.setAttribute('fill', 'none');
+  poly.setAttribute('stroke', tileColor(grid[chain[chain.length - 1].r][chain[chain.length - 1].c]));
+  poly.setAttribute('stroke-width', '12');
+  poly.setAttribute('stroke-linecap', 'round');
+  poly.setAttribute('stroke-linejoin', 'round');
+  svgEl.appendChild(poly);
+}
 
-      const val = getCellVal(row, col);
-      if (val > 0) {
-        const tile = document.createElement('div');
-        let animClass = '';
-        if (row === animRow && col === animCol && animType) {
-          animClass = ' ' + animType;
-        }
-        tile.className = 'tile ' + getTileColorClass(val) + animClass;
-        tile.textContent = formatTileNum(val);
-        cell.appendChild(tile);
-      } else {
-        cell.onclick = function() {
-          handleCellClick(row, col);
-        };
+function getCellFromEvent(e) {
+  const t = e.touches ? e.touches[0] : e;
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  if (!el || !el.classList.contains('tile')) return null;
+  return { r: Number(el.dataset.r), c: Number(el.dataset.c) };
+}
+
+function handleTapBooster(cell) {
+  if (mode === 'hammer' && hammers > 0) {
+    hammers--; mode = 'play';
+    if (window.SFX) SFX.merge(2);
+    for (let r = cell.r; r > 0; r--) grid[r][cell.c] = grid[r - 1][cell.c];
+    grid[0][cell.c] = spawnVal();
+    updateUI(); render(); checkOver();
+  } else if (mode === 'swap' && swaps > 0) {
+    if (!swapFirst) { swapFirst = cell; render(); }
+    else if (swapFirst.r !== cell.r || swapFirst.c !== cell.c) {
+      const tmp = grid[swapFirst.r][swapFirst.c];
+      grid[swapFirst.r][swapFirst.c] = grid[cell.r][cell.c];
+      grid[cell.r][cell.c] = tmp;
+      swaps--; swapFirst = null; mode = 'play';
+      if (window.SFX) SFX.place();
+      updateUI(); render();
+    }
+  }
+}
+
+function onStart(e) {
+  const cell = getCellFromEvent(e);
+  if (!cell) return;
+  if (mode !== 'play') { handleTapBooster(cell); return; }
+  dragging = true; chain = [cell];
+  if (window.SFX) SFX.place();
+  updateUI(); render();
+}
+
+function onMove(e) {
+  if (!dragging) return;
+  const cell = getCellFromEvent(e);
+  if (!cell) return;
+  const last = chain[chain.length - 1];
+  if (cell.r === last.r && cell.c === last.c) return;
+  if (chain.length >= 2) {
+    const prev = chain[chain.length - 2];
+    if (cell.r === prev.r && cell.c === prev.c) {
+      chain.pop(); updateUI(); render(); return;
+    }
+  }
+  if (chain.some(p => p.r === cell.r && p.c === cell.c)) return;
+  if (Math.abs(cell.r - last.r) > 1 || Math.abs(cell.c - last.c) > 1) return;
+  const lastVal = grid[last.r][last.c], curVal = grid[cell.r][cell.c];
+  if (curVal === lastVal || (chain.length >= 2 && curVal === lastVal * 2)) {
+    chain.push(cell);
+    if (window.SFX) SFX.place();
+    updateUI(); render();
+  }
+}
+
+function onEnd() {
+  if (!dragging) return;
+  dragging = false;
+  if (chain.length >= 2) {
+    const target = chain[chain.length - 1];
+    const newVal = calcResult(chain.map(p => grid[p.r][p.c]));
+    score += newVal;
+    for (let i = 0; i < chain.length - 1; i++) grid[chain[i].r][chain[i].c] = 0;
+    grid[target.r][target.c] = newVal;
+    for (let c = 0; c < COLS; c++) {
+      let colVals = [];
+      for (let r = ROWS - 1; r >= 0; r--) if (grid[r][c] > 0) colVals.push(grid[r][c]);
+      while (colVals.length < ROWS) colVals.push(spawnVal());
+      for (let r = ROWS - 1, idx = 0; r >= 0; r--, idx++) grid[r][c] = colVals[idx];
+    }
+    if (window.SFX) SFX.merge(chain.length);
+  }
+  chain = []; updateUI(); render(); checkOver();
+}
+
+function checkOver() {
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const v = grid[r][c];
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && grid[nr][nc] === v) return;
       }
-
-      boardEl.appendChild(cell);
     }
   }
+  document.getElementById('finalScore').textContent = fmt(score);
+  document.getElementById('gameOverModal').classList.remove('hidden');
+  if (window.SFX) SFX.over();
+  if (window.showGameOverAd) window.showGameOverAd();
 }
 
-function findConnectedGroup(startRow, startCol) {
-  const targetVal = getCellVal(startRow, startCol);
-  if (targetVal === 0) return new Array();
+boardEl.addEventListener('mousedown', onStart);
+window.addEventListener('mousemove', onMove);
+window.addEventListener('mouseup', onEnd);
+boardEl.addEventListener('touchstart', onStart, { passive: true });
+window.addEventListener('touchmove', onMove, { passive: true });
+window.addEventListener('touchend', onEnd);
 
-  const visited = new Set();
-  const group = new Array();
-  const queue = new Array({ r: startRow, c: startCol });
-  visited.add(startRow + ',' + startCol);
+document.getElementById('hammerBtn').onclick = () => { if (hammers > 0) { mode = mode === 'hammer' ? 'play' : 'hammer'; swapFirst = null; updateUI(); render(); } };
+document.getElementById('swapBtn').onclick = () => { if (swaps > 0) { mode = mode === 'swap' ? 'play' : 'swap'; swapFirst = null; updateUI(); render(); } };
+document.getElementById('restartBtn').onclick = initGame;
+document.getElementById('playAgainBtn').onclick = initGame;
 
-  const dirs = new Array(
-    { dr: -1, dc: 0 },
-    { dr: 1, dc: 0 },
-    { dr: 0, dc: -1 },
-    { dr: 0, dc: 1 }
-  );
-
-  while (queue.length > 0) {
-    const curr = queue.shift();
-    group.push(curr);
-
-    for (let i = 0; i < dirs.length; i++) {
-      const d = dirs.slice(i, i + 1).pop();
-      const nr = curr.r + d.dr;
-      const nc = curr.c + d.dc;
-      const key = nr + ',' + nc;
-
-      if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE && !visited.has(key)) {
-        if (getCellVal(nr, nc) === targetVal) {
-          visited.add(key);
-          queue.push({ r: nr, c: nc });
-        }
-      }
-    }
-  }
-
-  return group;
-}
-
-function isBoardFull() {
-  for (let r = 0; r < GRID_SIZE; r++) {
-    for (let c = 0; c < GRID_SIZE; c++) {
-      if (getCellVal(r, c) === 0) {
-        return false;
-      }
-    }
-  }
-  return true;
-}
-
-function triggerGameOver() {
-  localStorage.removeItem(SAVE_KEY);
-  finalScoreValEl.textContent = score;
-  finalBestValEl.textContent = bestScore;
-  gameoverModalEl.classList.remove('hidden');
-}
-
-function processMerges(row, col) {
-  const group = findConnectedGroup(row, col);
-
-  if (group.length >= 2) {
-    comboCount += 1;
-    const currentVal = getCellVal(row, col);
-    const newVal = currentVal * 2;
-    const earnedPoints = newVal * comboCount;
-
-    score += earnedPoints;
-    updateScoreUI();
-    showCombo(comboCount);
-
-    for (let i = 0; i < group.length; i++) {
-      const cellPos = group.slice(i, i + 1).pop();
-      setCellVal(cellPos.r, cellPos.c, 0);
-    }
-
-    setCellVal(row, col, newVal);
-    if(window.SFX) SFX.merge(comboCount || 1); renderBoard(row, col, 'tile-merge');
-
-    setTimeout(function() {
-      processMerges(row, col);
-    }, 240);
-  } else {
-    isBusy = false;
-    setTimeout(function() {
-      showCombo(0);
-    }, 650);
-
-    if (isBoardFull()) {
-      { if(window.SFX) SFX.over(); { if(window.showGameOverAd) window.showGameOverAd(); triggerGameOver(); } }
-    } else {
-      saveGameState();
-    }
-  }
-}
-
-function handleCellClick(row, col) {
-  if (isBusy || getCellVal(row, col) !== 0) return;
-
-  isBusy = true;
-  comboCount = 0;
-  setCellVal(row, col, currentTileValue);
-  currentTileValue = nextTileValue;
-  nextTileValue = getRandomTile();
-
-  if(window.SFX) SFX.place(); renderBoard(row, col, 'tile-pop');
-  updatePreviewDeck();
-
-  setTimeout(function() {
-    processMerges(row, col);
-  }, 150);
-}
-
-function startNewGame() {
-  localStorage.removeItem(SAVE_KEY);
-  grid = new Array();
-  for (let r = 0; r < GRID_SIZE; r++) {
-    grid.push(new Array(0, 0, 0, 0, 0));
-  }
-  currentTileValue = getRandomTile();
-  nextTileValue = getRandomTile();
-  score = 0;
-  comboCount = 0;
-  isBusy = false;
-
-  gameoverModalEl.classList.add('hidden');
-  showCombo(0);
-  updateScoreUI();
-  renderBoard(-1, -1, '');
-  updatePreviewDeck();
-  saveGameState();
-
-  menuScreenEl.classList.add('hidden');
-  gameScreenEl.classList.remove('hidden');
-}
-
-function resumeSavedGame() {
-  loadGameState();
-  gameoverModalEl.classList.add('hidden');
-  showCombo(0);
-  updateScoreUI();
-  renderBoard(-1, -1, '');
-  updatePreviewDeck();
-
-  menuScreenEl.classList.add('hidden');
-  gameScreenEl.classList.remove('hidden');
-}
-
-function showMainMenu() {
-  const savedBest = localStorage.getItem(BEST_KEY);
-  bestScore = savedBest ? (parseInt(savedBest, 10) || 0) : 0;
-  menuBestValEl.textContent = bestScore;
-
-  if (hasSavedGame()) {
-    btnResume.classList.remove('hidden');
-    btnPlay.className = 'btn btn-secondary';
-    btnPlay.textContent = 'NEW GAME';
-  } else {
-    btnResume.classList.add('hidden');
-    btnPlay.className = 'btn btn-primary';
-    btnPlay.textContent = 'PLAY GAME';
-  }
-
-  gameoverModalEl.classList.add('hidden');
-  gameScreenEl.classList.add('hidden');
-  menuScreenEl.classList.remove('hidden');
-}
-
-btnResume.onclick = resumeSavedGame;
-btnPlay.onclick = startNewGame;
-btnMenu.onclick = showMainMenu;
-btnRestart.onclick = startNewGame;
-btnPlayAgain.onclick = startNewGame;
-btnGameoverMenu.onclick = showMainMenu;
-
-showMainMenu();
+initGame();
