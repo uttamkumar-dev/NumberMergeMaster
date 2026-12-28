@@ -225,7 +225,7 @@ function processMerges(row, col) {
     }
 
     setCellVal(row, col, newVal);
-    renderBoard(row, col, 'tile-merge');
+    if(window.SFX) SFX.merge(comboCount || 1); renderBoard(row, col, 'tile-merge');
 
     setTimeout(function() {
       processMerges(row, col);
@@ -237,7 +237,7 @@ function processMerges(row, col) {
     }, 650);
 
     if (isBoardFull()) {
-      triggerGameOver();
+      { if(window.SFX) SFX.over(); triggerGameOver(); }
     } else {
       saveGameState();
     }
@@ -253,7 +253,7 @@ function handleCellClick(row, col) {
   currentTileValue = nextTileValue;
   nextTileValue = getRandomTile();
 
-  renderBoard(row, col, 'tile-pop');
+  if(window.SFX) SFX.place(); renderBoard(row, col, 'tile-pop');
   updatePreviewDeck();
 
   setTimeout(function() {
