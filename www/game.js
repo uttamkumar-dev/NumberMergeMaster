@@ -74,7 +74,7 @@ function getRandomTile() {
 
 function getTileColorClass(val) {
   if (val <= 2048) return "tile-" + val;
-  const palette =;
+  const palette = new Array(16, 32, 64, 128, 256, 512, 1024, 2048);
   const exp = Math.floor(Math.log2(val));
   return "tile-" + palette[exp % palette.length];
 }
