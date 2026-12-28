@@ -267,7 +267,7 @@ function processMerges(row, col) {
     }, 650);
 
     if (isBoardFull()) {
-      { if(window.SFX) SFX.over(); triggerGameOver(); }
+      { if(window.SFX) SFX.over(); { if(window.showGameOverAd) window.showGameOverAd(); triggerGameOver(); } }
     } else {
       saveGameState();
     }
