@@ -1,37 +1,29 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Number Merge Master - 2248</title>
-  <link rel="stylesheet" href="style.css" />
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>Number Merge Master</title>
+<link rel="stylesheet" href="style.css"/>
 </head>
 <body>
-  <div id="app">
-    <header class="top-bar">
-      <div class="score-box"><span class="lbl">SCORE</span><span id="scoreVal">0</span></div>
-      <div class="preview-pill" id="previewPill">2248</div>
-      <div class="score-box"><span class="lbl">BEST</span><span id="bestVal">0</span></div>
-    </header>
-    <div class="board-wrap">
-      <svg id="lineSvg"></svg>
-      <div id="board"></div>
-    </div>
-    <footer class="booster-bar">
-      <button id="hammerBtn" class="bst-btn">🔨 Hammer (<span id="hammerCount">2</span>)</button>
-      <button id="swapBtn" class="bst-btn">🔄 Swap (<span id="swapCount">2</span>)</button>
-      <button id="restartBtn" class="bst-btn">↻ New</button>
-    </footer>
+<div class="app">
+  <header class="top-bar">
+    <div class="score-box"><span class="lbl">SCORE</span><span id="scoreVal">0</span></div>
+    <div class="preview-pill" id="previewPill">2248</div>
+    <div class="score-box"><span class="lbl">BEST</span><span id="bestVal">0</span></div>
+  </header>
+  <div class="board-wrap">
+    <div id="board"></div>
+    <svg id="lineSvg"></svg>
   </div>
-  <div id="gameOverModal" class="modal hidden">
-    <div class="modal-card">
-      <h2>NO MORE MOVES!</h2>
-      <p>Final Score: <strong id="finalScore">0</strong></p>
-      <button id="playAgainBtn">PLAY AGAIN</button>
-    </div>
-  </div>
-  <script src="sound.js"></script>
-  <script src="ads.js"></script>
-  <script src="game.js"></script>
+  <footer class="booster-bar">
+    <button id="hammerBtn" class="bst-btn">🔨 Hammer (<span id="hammerCount">2</span>)</button>
+    <button id="swapBtn" class="bst-btn">🔄 Swap (<span id="swapCount">2</span>)</button>
+    <button id="newBtn" class="bst-btn">↻ New</button>
+  </footer>
+</div>
+<script src="ads.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
